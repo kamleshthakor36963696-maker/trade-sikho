@@ -1,1 +1,149 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trade Sikho</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#17243a;padding:20px}
+header h1{margin:0;color:#42d6a4}
+header p{color:#aab7ca;margin-bottom:0}
+main{padding:16px;max-width:700px;margin:auto}
+.card{background:#1c2a40;padding:18px;border-radius:14px;margin-bottom:16px}
+.balance{font-size:30px;color:#42d6a4;font-weight:bold}
+small{color:#aab7ca}
+select,input{width:100%;padding:13px;margin:8px 0;background:#101827;color:white;border:1px solid #45536a;border-radius:8px;font-size:16px}
+button{padding:13px;border:0;border-radius:8px;background:#42d6a4;color:#102033;font-weight:bold;font-size:16px;cursor:pointer}
+.actions{display:flex;gap:10px}
+.actions button{flex:1}
+.sell{background:#ff6677}
+.green{color:#42d6a4}
+.red{color:#ff6677}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:11px 5px;text-align:left;border-bottom:1px solid #39475b}
+h2{font-size:19px}
+</style>
+</head>
+<body>
 
+<header>
+<h1>📈 TRADE SIKHO</h1>
+<p>सीखो शेयर बाजार, बिना असली पैसे के!</p>
+</header>
+
+<main>
+<div class="card">
+<small>आपका वर्चुअल बैलेंस</small>
+<div class="balance" id="balance">₹1,00,00,000</div>
+<p>कुल निवेश: <span id="invested">₹0</span></p>
+<p>कुल Profit / Loss: <b id="pnl">₹0</b></p>
+</div>
+
+<div class="card">
+<h2>📊 शेयर मार्केट (डेमो)</h2>
+<table>
+<thead><tr><th>शेयर</th><th>भाव</th><th>बदलाव</th></tr></thead>
+<tbody id="stocks"></tbody>
+</table>
+<small>ये केवल अभ्यास के लिए काल्पनिक भाव हैं।</small>
+</div>
+
+<div class="card">
+<h2>🛒 शेयर खरीदें / बेचें</h2>
+<select id="stock">
+<option value="RELIANCE">Reliance</option>
+<option value="TCS">TCS</option>
+<option value="INFY">Infosys</option>
+<option value="HDFCBANK">HDFC Bank</option>
+<option value="ITC">ITC</option>
+</select>
+<input id="qty" type="number" min="1" placeholder="शेयर की संख्या लिखें">
+<div class="actions">
+<button onclick="trade('buy')">BUY खरीदें</button>
+<button class="sell" onclick="trade('sell')">SELL बेचें</button>
+</div>
+</div>
+
+<div class="card">
+<h2>💼 आपके शेयर</h2>
+<table>
+<thead><tr><th>शेयर</th><th>संख्या</th><th>कीमत</th></tr></thead>
+<tbody id="portfolio"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>📜 ट्रेड हिस्ट्री</h2>
+<div id="history">अभी कोई ट्रेड नहीं किया गया।</div>
+</div>
+</main>
+
+<script>
+const prices={
+RELIANCE:2500,TCS:3500,INFY:1500,
+HDFCBANK:1700,ITC:450
+};
+const names={
+RELIANCE:"Reliance",TCS:"TCS",
+INFY:"Infosys",HDFCBANK:"HDFC Bank",ITC:"ITC"
+};
+let balance=10000000;
+let portfolio={};
+let history=[];
+function money(n){
+return "₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function render(){
+document.getElementById("balance").innerText=money(balance);
+let invested=0,value=0;
+Object.keys(portfolio).forEach(k=>{
+invested+=portfolio[k].qty*portfolio[k].avg;
+value+=portfolio[k].qty*prices[k];
+});
+let pnl=value-invested;
+document.getElementById("invested").innerText=money(invested);
+let p=document.getElementById("pnl");
+p.innerText=(pnl>=0?"+":"")+money(pnl);
+p.className=pnl>=0?"green":"red";
+document.getElementById("stocks").innerHTML=
+Object.keys(prices).map(k=>`<tr>
+<td>${names[k]}</td><td>${money(prices[k])}</td>
+<td class="green">Demo</td></tr>`).join("");
+document.getElementById("portfolio").innerHTML=
+Object.keys(portfolio).filter(k=>portfolio[k].qty>0).map(k=>
+`<tr><td>${names[k]}</td><td>${portfolio[k].qty}</td>
+<td>${money(prices[k]*portfolio[k].qty)}</td></tr>`
+).join("")||"<tr><td colspan='3'>अभी कोई शेयर नहीं है।</td></tr>";
+document.getElementById("history").innerHTML=
+history.length?history.slice().reverse().map(x=>`<p>${x}</p>`).join(""):"अभी कोई ट्रेड नहीं किया गया।";
+}
+function trade(type){
+let k=document.getElementById("stock").value;
+let q=Number(document.getElementById("qty").value);
+if(!Number.isInteger(q)||q<=0){alert("सही शेयर संख्या लिखें");return;}
+let total=q*prices[k];
+if(type==="buy"){
+if(total>balance){alert("बैलेंस कम है");return;}
+if(!portfolio[k])portfolio[k]={qty:0,avg:0};
+let old=portfolio[k].qty;
+portfolio[k].avg=(old*portfolio[k].avg+total)/(old+q);
+portfolio[k].qty+=q;
+balance-=total;
+history.push("BUY "+names[k]+" - "+q+" शेयर - "+money(total));
+}else{
+if(!portfolio[k]||portfolio[k].qty<q){
+alert("आपके पास इतने शेयर नहीं हैं");return;
+}
+portfolio[k].qty-=q;
+balance+=total;
+history.push("SELL "+names[k]+" - "+q+" शेयर - "+money(total));
+}
+document.getElementById("qty").value="";
+render();
+}
+render();
+</script>
+</body>
+</html>
